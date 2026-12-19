@@ -1,7 +1,4 @@
-use std::io::Read;
-
-pub const HEADER: [u8; 8] = [137, 80, 78, 71, 13, 10, 26, 10];
-
+#[derive(Debug, Clone)]
 pub struct ChunkType(String);
 
 // TODO: Ancillary, private, reserved, safe-to-copy のチェックを実装する
@@ -21,6 +18,7 @@ impl From<String> for ChunkType {
     }
 }
 
+#[derive(Debug, Clone)]
 pub struct Chunk {
     /// A 4-byte unsigned integer giving the number of bytes in the chunk's data field. The length counts
     /// only the data field, not itself, the chunk type code, or the CRC. Zero is a valid length.
@@ -67,13 +65,7 @@ impl Chunk {
         &self.chunk_data
     }
 
-    pub fn into_chunk_data(self) -> Vec<u8> {
-        self.chunk_data
-    }
-
     pub fn crc(&self) -> u32 {
         self.crc
     }
 }
-
-impl Read for Chunk {}
