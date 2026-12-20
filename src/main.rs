@@ -1,4 +1,5 @@
 mod chunk;
+mod filter;
 mod ihdr;
 mod png;
 
@@ -20,18 +21,12 @@ fn main() -> Result<()> {
     file.seek(std::io::SeekFrom::Start(0))?;
 
     let png = Png::new(&mut file)?;
-
-    println!("{} chunks loaded", png.chunks().len());
-    for (i, chunk) in png.chunks().iter().enumerate() {
-        println!("{}: {:?}", i, chunk.chunk_type());
-    }
-
     let ihdr = png.ihdr();
 
-    println!("Width      = {}", ihdr.width());
-    println!("Height     = {}", ihdr.height());
-    println!("Bit depth  = {}", ihdr.bit_depth());
-    println!("Color type = {}", ihdr.color_type());
+    println!("Width              = {}", ihdr.width());
+    println!("Height             = {}", ihdr.height());
+    println!("Bit depth          = {}", ihdr.bit_depth());
+    println!("Color type         = {}", ihdr.color_type());
     println!("Compression method = {}", ihdr.compression_method());
     println!("Filter method      = {}", ihdr.filter_method());
     println!("Interface method   = {}", ihdr.interface_method());

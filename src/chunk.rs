@@ -10,6 +10,10 @@ impl ChunkType {
     pub fn is_ihdr(&self) -> bool {
         self.0 == "IHDR"
     }
+
+    pub fn is_idat(&self) -> bool {
+        self.0 == "IDAT"
+    }
 }
 
 impl From<String> for ChunkType {

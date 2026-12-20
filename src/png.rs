@@ -1,9 +1,7 @@
 use std::io::Read;
 use std::io::{self, Cursor};
 
-use flate2::read::GzDecoder;
-use flate2::write::ZlibDecoder;
-use flate2::{Decompress, FlushDecompress};
+use flate2::read::ZlibDecoder;
 
 use thiserror::Error;
 
@@ -68,24 +66,31 @@ impl Png {
     }
 
     pub fn ihdr(&self) -> IHDR {
-        let chunk = self.chunks.iter().nth(0).unwrap();
+        let chunk = self.chunks().iter().nth(0).unwrap();
         let chunk = chunk.clone();
         chunk.try_into().unwrap()
     }
 
-    pub fn data(&self) -> Vec<u8> {
-        let mut entries = vec![];
+    pub fn idats(&self) -> Vec<&Chunk> {
+        self.chunks()
+            .iter()
+            .filter(|chunk| chunk.chunk_type().is_idat())
+            .collect()
+    }
 
-        for chunk in self.chunks() {
-            entries.extend(chunk.chunk_data());
+    pub fn data(&self) -> Vec<u8> {
+        let mut input = vec![];
+
+        for idat in self.idats() {
+            input.extend(idat.chunk_data());
         }
 
-        let mut data = vec![];
-        let mut cursor = Cursor::new(entries);
+        let mut cursor = Cursor::new(input);
+        let mut output: Vec<u8> = vec![];
 
-        let mut z = ZlibDecoder::new(&mut cursor);
-        z.read_to_end(&mut data).unwrap();
+        let mut decoder = ZlibDecoder::new(&mut cursor);
+        decoder.read_to_end(&mut output).unwrap();
 
-        data
+        output
     }
 }
