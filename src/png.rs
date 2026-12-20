@@ -1,5 +1,9 @@
-use std::io;
 use std::io::Read;
+use std::io::{self, Cursor};
+
+use flate2::read::GzDecoder;
+use flate2::write::ZlibDecoder;
+use flate2::{Decompress, FlushDecompress};
 
 use thiserror::Error;
 
@@ -67,5 +71,21 @@ impl Png {
         let chunk = self.chunks.iter().nth(0).unwrap();
         let chunk = chunk.clone();
         chunk.try_into().unwrap()
+    }
+
+    pub fn data(&self) -> Vec<u8> {
+        let mut entries = vec![];
+
+        for chunk in self.chunks() {
+            entries.extend(chunk.chunk_data());
+        }
+
+        let mut data = vec![];
+        let mut cursor = Cursor::new(entries);
+
+        let mut z = ZlibDecoder::new(&mut cursor);
+        z.read_to_end(&mut data).unwrap();
+
+        data
     }
 }

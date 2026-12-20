@@ -3,10 +3,10 @@ mod ihdr;
 mod png;
 
 use anyhow::Result;
-use std::env;
 use std::fs::File;
 use std::io::Seek;
 use std::path::Path;
+use std::{env, fs};
 
 use crate::png::Png;
 
@@ -22,7 +22,6 @@ fn main() -> Result<()> {
     let png = Png::new(&mut file)?;
 
     println!("{} chunks loaded", png.chunks().len());
-
     for (i, chunk) in png.chunks().iter().enumerate() {
         println!("{}: {:?}", i, chunk.chunk_type());
     }
@@ -36,6 +35,15 @@ fn main() -> Result<()> {
     println!("Compression method = {}", ihdr.compression_method());
     println!("Filter method      = {}", ihdr.filter_method());
     println!("Interface method   = {}", ihdr.interface_method());
+
+    let mut ppm: Vec<u8> = vec![];
+
+    ppm.extend("P6\n".as_bytes());
+    ppm.extend(format!("{} {}\n", ihdr.width(), ihdr.height()).as_bytes());
+    ppm.extend("255\n".as_bytes());
+    ppm.extend(png.data());
+
+    fs::write("./test.ppm", ppm)?;
 
     Ok(())
 }
