@@ -1,0 +1,8 @@
+[package]
+name = "png"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+flate2 = "1.1.11"
+thiserror = "2.0.21"

@@ -54,9 +54,23 @@ dependencies = [
 name = "png"
 version = "0.1.0"
 dependencies = [
- "anyhow",
  "flate2",
  "thiserror",
+]
+
+[[package]]
+name = "png-cli"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "png",
+]
+
+[[package]]
+name = "png-web"
+version = "0.1.0"
+dependencies = [
+ "png",
 ]
 
 [[package]]

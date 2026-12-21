@@ -1,14 +1,10 @@
-mod chunk;
-mod ihdr;
-mod png;
-
 use anyhow::Result;
 use std::fs::File;
 use std::io::Seek;
 use std::path::Path;
 use std::{env, fs};
 
-use crate::png::Png;
+use png::png::Png;
 
 fn main() -> Result<()> {
     let args: Vec<String> = env::args().collect();

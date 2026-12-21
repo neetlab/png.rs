@@ -1,9 +1,7 @@
-[package]
-name = "png"
-version = "0.1.0"
-edition = "2024"
-
-[dependencies]
-anyhow = "1.0.105"
-flate2 = "1.1.11"
-thiserror = "2.0.21"
+[workspace]
+resolver = "2"
+members = [
+  "png",
+  "png-cli",
+  "png-web",
+]
