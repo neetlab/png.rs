@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>png.rs playground</title>
+</head>
+<body>
+  <h1>png.rs playground</h1>
+  <form id="form">
+    <label style="display: block" for="file">PNG image</label>
+    <input style="display: block" id="file" type="file" name="file" accept="image/png" />
+    <button type="submit">Render</button>
+  </form>
+
+  <h2>Result</h2>
+  <canvas id="canvas" ></canvas>
+
+  <script type="module">
+    import init, { decode_png, decode_width, decode_height } from "./png-web/dist/png_web.js";
+    await init()
+
+    const formElement = document.getElementById("form");
+    const canvasElement = document.getElementById("canvas");
+
+    const handleLoadEnd = (e) => {
+      const uint8Array = new Uint8Array(e.target.result)
+
+      const width = decode_width(uint8Array);
+      const height = decode_height(uint8Array);
+      const data = new Uint8ClampedArray(decode_png(uint8Array));
+
+      const ctx = canvas.getContext("2d");
+      canvasElement.width = width;
+      canvasElement.height = height;
+      const imageData = new ImageData(data, width, height);
+      ctx.putImageData(imageData, 0, 0);
+    }
+
+    const handleSubmit = (e) => {
+      e.preventDefault();
+      const inputElement = document.getElementById("file");
+      const file = inputElement.files[0];
+
+      const fileReader = new FileReader();
+      fileReader.addEventListener("loadend", handleLoadEnd);
+      fileReader.readAsArrayBuffer(file);
+    }
+
+    formElement.addEventListener("submit", handleSubmit);
+  </script>
+</body>
