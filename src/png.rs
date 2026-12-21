@@ -135,30 +135,6 @@ impl Png {
         let mut cursor = Cursor::new(input);
         let mut decoder = ZlibDecoder::new(&mut cursor);
 
-        // let mut filter_type_buf = [0; 1];
-        // decoder.read_exact(&mut filter_type_buf).unwrap();
-        // let filter_type = u8::from_be_bytes(filter_type_buf);
-        // println!("filter type of first streamline: {}", filter_type);
-        //
-        // let mut line = vec![0; width as usize * self.bpp() as usize];
-        // decoder.read_exact(&mut line).unwrap();
-        //
-        // if filter_type == 1 {
-        //     for x in 0..line.len() {
-        //         let offset = x as i32 - self.bpp() as i32;
-        //         let rhs = if offset >= 0 {
-        //             line[offset as usize]
-        //         } else {
-        //             0
-        //         };
-        //         line[x] = ((line[x] as i32 + rhs as i32) % 256) as u8
-        //     }
-        // }
-        //
-        // for _ in 0..height {
-        //     output.extend(line.clone());
-        // }
-
         loop {
             let mut filter_type_buf = [0; 1];
 
@@ -168,12 +144,12 @@ impl Png {
             }
 
             let filter_type = u8::from_be_bytes(filter_type_buf);
-            print!("{}", filter_type);
+            println!("filter type: {}", filter_type);
 
             let mut line = vec![0; width as usize * self.bpp() as usize];
             decoder.read_exact(&mut line).unwrap();
 
-            let raw = |x: i32| -> u8 {
+            let raw = |line: &Vec<u8>, x: i32| -> u8 {
                 if x >= 0 {
                     return line[x as usize];
                 } else {
@@ -184,24 +160,30 @@ impl Png {
             if filter_type == 1 {
                 for x in 0..line.len() {
                     let offset = x as i32 - bpp as i32;
-                    let value = ((line[x] as i32 + raw(offset) as i32) % 256) as u8;
+                    let value = ((line[x] as i32 + raw(&line, offset) as i32) % 256) as u8;
                     line[x] = value;
                 }
-            } else if filter_type == 4 {
+            }
+
+            if filter_type == 4 {
                 for x in 0..line.len() {
                     let offset = x as i32 - self.bpp() as i32;
 
-                    let lines_decoded = output.len() / width as usize * bpp as usize;
+                    let lines_decoded = output.len() / (width as usize * bpp as usize);
                     let last_line_index = lines_decoded - 1;
 
-                    let prior = |x: i32| -> u8 {
-                        return output
-                            [last_line_index * bpp as usize * width as usize + x as usize];
+                    let prior = |y: i32| -> u8 {
+                        if y >= 0 {
+                            return output
+                                [last_line_index * bpp as usize * width as usize + y as usize];
+                        } else {
+                            return 0;
+                        }
                     };
 
                     line[x] = (line[x] as i32
                         + paeth_predictor(
-                            raw(offset) as i32,
+                            raw(&line, offset) as i32,
                             prior(x as i32) as i32,
                             prior(x as i32 - bpp as i32) as i32,
                         ) % 256) as u8
