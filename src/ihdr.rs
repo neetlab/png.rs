@@ -92,10 +92,10 @@ impl IHDR {
     }
 }
 
-impl TryFrom<Chunk> for IHDR {
+impl TryFrom<&Chunk> for IHDR {
     type Error = IHDRError;
 
-    fn try_from(value: Chunk) -> Result<Self, Self::Error> {
+    fn try_from(value: &Chunk) -> Result<Self, Self::Error> {
         if !value.chunk_type().is_ihdr() {
             return Err(IHDRError::NotIHDR);
         }

@@ -98,7 +98,6 @@ impl Png {
 
     pub fn ihdr(&self) -> IHDR {
         let chunk = self.chunks().iter().nth(0).unwrap();
-        let chunk = chunk.clone();
         chunk.try_into().unwrap()
     }
 
