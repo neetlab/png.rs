@@ -125,7 +125,6 @@ impl Png {
         let mut output = vec![];
 
         let width = self.ihdr().width();
-        let height = self.ihdr().height();
         let bpp = self.bpp();
 
         for idat in self.idats() {
@@ -144,9 +143,8 @@ impl Png {
             }
 
             let filter_type = u8::from_be_bytes(filter_type_buf);
-            println!("filter type: {}", filter_type);
 
-            let mut line = vec![0; width as usize * self.bpp() as usize];
+            let mut line = vec![0; width as usize * bpp as usize];
             decoder.read_exact(&mut line).unwrap();
 
             let raw = |line: &Vec<u8>, x: i32| -> u8 {
@@ -157,6 +155,16 @@ impl Png {
                 };
             };
 
+            let prior = |y: i32| -> u8 {
+                if y >= 0 {
+                    let lines_decoded = output.len() / (width as usize * bpp as usize);
+                    let last_line_index = lines_decoded - 1;
+                    return output[last_line_index * bpp as usize * width as usize + y as usize];
+                } else {
+                    return 0;
+                }
+            };
+
             if filter_type == 1 {
                 for x in 0..line.len() {
                     let offset = x as i32 - bpp as i32;
@@ -165,21 +173,26 @@ impl Png {
                 }
             }
 
+            if filter_type == 2 {
+                for x in 0..line.len() {
+                    let value = ((line[x] as i32 + prior(x as i32) as i32) % 256) as u8;
+                    line[x] = value;
+                }
+            }
+
+            if filter_type == 3 {
+                for x in 0..line.len() {
+                    let left = raw(&line, x as i32 - bpp as i32) as i32;
+                    let up = prior(x as i32) as i32;
+                    let rhs = ((left + up) as f32 / 2.0).floor() as i32;
+                    let value = (line[x] as i32 + rhs) % 256;
+                    line[x] = value as u8;
+                }
+            }
+
             if filter_type == 4 {
                 for x in 0..line.len() {
-                    let offset = x as i32 - self.bpp() as i32;
-
-                    let lines_decoded = output.len() / (width as usize * bpp as usize);
-                    let last_line_index = lines_decoded - 1;
-
-                    let prior = |y: i32| -> u8 {
-                        if y >= 0 {
-                            return output
-                                [last_line_index * bpp as usize * width as usize + y as usize];
-                        } else {
-                            return 0;
-                        }
-                    };
+                    let offset = x as i32 - bpp as i32;
 
                     line[x] = (line[x] as i32
                         + paeth_predictor(
