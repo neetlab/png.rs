@@ -11,13 +11,52 @@ pub enum IHDRError {
 
     #[error("Failed to convert")]
     Io(#[from] io::Error),
+
+    #[error("Invalid")]
+    Invalid,
+}
+
+#[derive(Debug)]
+pub enum ColorType {
+    Grayscale = 0,
+    Truecolor = 2,
+    IndexedColor = 3,
+    GrayscaleWithAlpha = 4,
+    TruecolorWithAlpha = 6,
+}
+
+impl ColorType {
+    pub fn size_bytes(&self) -> u8 {
+        match self {
+            ColorType::Grayscale => 1,
+            ColorType::Truecolor => 3,
+            ColorType::IndexedColor => 0, // TODO
+            ColorType::GrayscaleWithAlpha => 2,
+            ColorType::TruecolorWithAlpha => 4,
+        }
+    }
+}
+
+impl TryFrom<u8> for ColorType {
+    type Error = IHDRError;
+
+    fn try_from(value: u8) -> Result<Self, Self::Error> {
+        match value {
+            0 => Ok(ColorType::Grayscale),
+            2 => Ok(ColorType::Truecolor),
+            3 => Ok(ColorType::IndexedColor),
+            4 => Ok(ColorType::GrayscaleWithAlpha),
+            6 => Ok(ColorType::TruecolorWithAlpha),
+            _ => Err(IHDRError::Invalid),
+        }
+    }
 }
 
 pub struct IHDR {
     width: u32,
     height: u32,
     bit_depth: u8,
-    color_type: u8,
+    color_type: ColorType,
     compression_method: u8,
     filter_method: u8,
     interface_method: u8,
@@ -36,8 +75,8 @@ impl IHDR {
         self.bit_depth
     }
 
-    pub fn color_type(&self) -> u8 {
-        self.color_type
+    pub fn color_type(&self) -> &ColorType {
+        &self.color_type
     }
 
     pub fn compression_method(&self) -> u8 {
@@ -77,7 +116,7 @@ impl TryFrom<Chunk> for IHDR {
 
         let mut color_type = [0; 1];
         chunk_data.read_exact(&mut color_type)?;
-        let color_type = u8::from_be_bytes(color_type);
+        let color_type: ColorType = u8::from_be_bytes(color_type).try_into()?;
 
         let mut compression_method_buf = [0; 1];
         chunk_data.read_exact(&mut compression_method_buf)?;

@@ -1,5 +1,4 @@
 mod chunk;
-mod filter;
 mod ihdr;
 mod png;
 
@@ -26,7 +25,7 @@ fn main() -> Result<()> {
     println!("Width              = {}", ihdr.width());
     println!("Height             = {}", ihdr.height());
     println!("Bit depth          = {}", ihdr.bit_depth());
-    println!("Color type         = {}", ihdr.color_type());
+    println!("Color type         = {:?}", ihdr.color_type());
     println!("Compression method = {}", ihdr.compression_method());
     println!("Filter method      = {}", ihdr.filter_method());
     println!("Interface method   = {}", ihdr.interface_method());
@@ -36,7 +35,17 @@ fn main() -> Result<()> {
     ppm.extend("P6\n".as_bytes());
     ppm.extend(format!("{} {}\n", ihdr.width(), ihdr.height()).as_bytes());
     ppm.extend("255\n".as_bytes());
-    ppm.extend(png.data());
+
+    // alpha を捨てる処理
+    let data: Vec<u8> = png
+        .data()
+        .into_iter()
+        .enumerate()
+        .filter(|(i, _)| i % 4 != 3)
+        .map(|(_, v)| v)
+        .collect();
+
+    ppm.extend(data);
 
     fs::write("./test.ppm", ppm)?;
 
